@@ -29,11 +29,15 @@ function App() {
   const [shouldShowAddBill, setShouldShowAddBill] = useState(false)
 
   const [bills, setBills] = useState<Bill[]>([])
+  const [dataLoading, setDataLoading] = useState(true)
 
   const { user, loading } = useAuth()
 
   useEffect(() => {
-    if (!user || loading) return
+    if (!user || loading) {
+      setDataLoading(true)
+      return
+    }
 
     const loadData = async () => {
       try {
@@ -53,6 +57,8 @@ function App() {
         }
       } catch (error) {
         console.error('Failed to load data:', error)
+      } finally {
+        setDataLoading(false)
       }
     }
 
@@ -129,6 +135,12 @@ function App() {
         element={
           !user ? (
             <Login />
+          ) : dataLoading ? (
+            <div className='h-screen flex items-center justify-center'>
+              <div className='text-center'>
+                <p>Loading...</p>
+              </div>
+            </div>
           ) : (
             <div className='App'>
               {shouldShowAddCategory ? (
