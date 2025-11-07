@@ -1,8 +1,8 @@
-import type { Bill } from '../App'
 import { createClient } from '@supabase/supabase-js'
+import type { Bill } from '../App'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
 
 if (!supabaseUrl || !supabaseAnonKey) {
   throw new Error('Missing Supabase environment variables')
@@ -26,7 +26,6 @@ export async function addBill(
     throw error
   }
 }
-
 export async function addCategory(userId: string, name: string): Promise<void> {
   const { error } = await supabase
     .from('categories')
@@ -37,7 +36,6 @@ export async function addCategory(userId: string, name: string): Promise<void> {
     throw error
   }
 }
-
 export async function fetchCategories(userId: string): Promise<string[]> {
   const { data, error } = await supabase
     .from('categories')
