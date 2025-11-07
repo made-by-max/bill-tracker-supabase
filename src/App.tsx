@@ -2,14 +2,21 @@ import { useState, useEffect } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import { AuthCallback } from './components/AuthCallback'
 import { useAuth } from './contexts/AuthContext'
+import {
+  addBill as addBillToSupabase,
+  addCategory as addCategoryToSupabase,
+  fetchBills,
+  fetchCategories,
+} from './lib/supabase'
 
 import AddBill from './components/AddBill'
 import AddCategory from './components/AddCategory'
 import BillsTable from './components/BillsTable'
 import NavBar from './components/NavBar'
-import {Login }from './components/Login'
+import { Login } from './components/Login'
 
 export type Bill = {
+  id?: string
   amount: number
   category: string
   date: Date
@@ -25,37 +32,58 @@ function App() {
   const { user, loading } = useAuth()
 
   useEffect(() => {
-    const categoriesInLocalStorage = localStorage.getItem('categories')
-    const billsInLocalStorage = localStorage.getItem('bills')
+    if (!user || loading) return
 
-    if (categoriesInLocalStorage) {
-      setCategories(JSON.parse(categoriesInLocalStorage) as string[])
+    const loadData = async () => {
+      try {
+        const [fetchedBills, fetchedCategories] = await Promise.all([
+          fetchBills(user.id),
+          fetchCategories(user.id),
+        ])
+
+        setBills(fetchedBills)
+        setCategories(fetchedCategories)
+
+        // Show forms if no data exists
+        if (fetchedCategories.length === 0) {
+          setShouldShowAddCategory(true)
+        } else if (fetchedBills.length === 0) {
+          setShouldShowAddBill(true)
+        }
+      } catch (error) {
+        console.error('Failed to load data:', error)
+      }
     }
 
-    if (billsInLocalStorage) {
-      setBills(JSON.parse(billsInLocalStorage) as Bill[])
-    }
-    if (!categoriesInLocalStorage) {
-      setShouldShowAddCategory(true)
-    }
-    if (!billsInLocalStorage) {
-      setShouldShowAddBill(true)
-    }
-  }, [])
+    loadData()
+  }, [user, loading])
 
-  const addBill = (amount: number, category: string, date: Date) => {
-    const bill: Bill = { amount, category, date }
-    const updatedBills = [...(bills || []), bill]
-    setBills(updatedBills)
-    setShouldShowAddBill(false)
-    localStorage.setItem('bills', JSON.stringify(updatedBills))
+  const addBill = async (amount: number, category: string, date: Date) => {
+    if (!user) return
+
+    try {
+      await addBillToSupabase(user.id, { amount, category, date })
+      // Refresh bills from Supabase to get the ID
+      const fetchedBills = await fetchBills(user.id)
+      setBills(fetchedBills)
+      setShouldShowAddBill(false)
+    } catch (error) {
+      console.error('Failed to add bill:', error)
+    }
   }
 
-  const addCategory = (category: string) => {
-    const updatedCategories = [...(categories || []), category]
-    setCategories(updatedCategories)
-    setShouldShowAddCategory(false)
-    localStorage.setItem('categories', JSON.stringify(updatedCategories))
+  const addCategory = async (category: string) => {
+    if (!user) return
+
+    try {
+      await addCategoryToSupabase(user.id, category)
+      // Refresh categories from Supabase
+      const fetchedCategories = await fetchCategories(user.id)
+      setCategories(fetchedCategories)
+      setShouldShowAddCategory(false)
+    } catch (error) {
+      console.error('Failed to add category:', error)
+    }
   }
 
   const showAddCategory = () => {
@@ -66,7 +94,7 @@ function App() {
     setShouldShowAddBill(true)
   }
 
-  const removeBill = (index: number) => {
+  const removeBill = async (index: number) => {
     let updatedBills = [...bills]
     updatedBills = updatedBills
       .slice(0, index)
