@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import { AuthCallback } from './components/AuthCallback'
+import { useAuth } from './contexts/AuthContext'
 
 import AddBill from './components/AddBill'
 import AddCategory from './components/AddCategory'
 import BillsTable from './components/BillsTable'
 import NavBar from './components/NavBar'
+import {Login }from './components/Login'
 
 export type Bill = {
   amount: number
@@ -19,6 +21,8 @@ function App() {
   const [shouldShowAddBill, setShouldShowAddBill] = useState(false)
 
   const [bills, setBills] = useState<Bill[]>([])
+
+  const { user, loading } = useAuth()
 
   useEffect(() => {
     const categoriesInLocalStorage = localStorage.getItem('categories')
@@ -71,33 +75,47 @@ function App() {
     localStorage.setItem('bills', JSON.stringify(updatedBills))
   }
 
+  if (loading) {
+    return (
+      <div className='h-screen flex items-center justify-center'>
+        <div className='text-center'>
+          <p>Loading...</p>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <Routes>
       <Route path='/auth/callback' element={<AuthCallback />} />
       <Route
         path='/'
         element={
-          <div className='App'>
-            {shouldShowAddCategory ? (
-              <AddCategory addCategory={addCategory} />
-            ) : shouldShowAddBill ? (
-              <AddBill addBill={addBill} categories={categories} />
-            ) : (
-              <div>
-                <NavBar
-                  categories={categories}
-                  showAddCategory={showAddCategory}
-                />
-                <div className='container flex'>
-                  <BillsTable
-                    bills={bills}
-                    showAddBill={showAddBill}
-                    removeBill={removeBill}
+          !user ? (
+            <Login />
+          ) : (
+            <div className='App'>
+              {shouldShowAddCategory ? (
+                <AddCategory addCategory={addCategory} />
+              ) : shouldShowAddBill ? (
+                <AddBill addBill={addBill} categories={categories} />
+              ) : (
+                <div>
+                  <NavBar
+                    categories={categories}
+                    showAddCategory={showAddCategory}
                   />
+                  <div className='container flex'>
+                    <BillsTable
+                      bills={bills}
+                      showAddBill={showAddBill}
+                      removeBill={removeBill}
+                    />
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          )
         }
       />
     </Routes>
