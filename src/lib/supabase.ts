@@ -71,3 +71,19 @@ export async function fetchBills(userId: string): Promise<Bill[]> {
     })) || []
   )
 }
+
+export async function deleteBill(
+  userId: string,
+  billId: string
+): Promise<void> {
+  const { error } = await supabase
+    .from('bills')
+    .delete()
+    .eq('id', billId)
+    .eq('user_id', userId)
+
+  if (error) {
+    console.error('Error deleting bill:', error)
+    throw error
+  }
+}

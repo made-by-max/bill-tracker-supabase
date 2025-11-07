@@ -5,6 +5,7 @@ import { useAuth } from './contexts/AuthContext'
 import {
   addBill as addBillToSupabase,
   addCategory as addCategoryToSupabase,
+  deleteBill as deleteBillFromSupabase,
   fetchBills,
   fetchCategories,
 } from './lib/supabase'
@@ -95,12 +96,19 @@ function App() {
   }
 
   const removeBill = async (index: number) => {
-    let updatedBills = [...bills]
-    updatedBills = updatedBills
-      .slice(0, index)
-      .concat(updatedBills.slice(index + 1, updatedBills.length))
-    setBills(updatedBills)
-    localStorage.setItem('bills', JSON.stringify(updatedBills))
+    if (!user) return
+
+    const billToRemove = bills[index]
+    if (!billToRemove || !billToRemove.id) return
+
+    try {
+      await deleteBillFromSupabase(user.id, billToRemove.id)
+      // Refresh bills from Supabase
+      const fetchedBills = await fetchBills(user.id)
+      setBills(fetchedBills)
+    } catch (error) {
+      console.error('Failed to delete bill:', error)
+    }
   }
 
   if (loading) {
